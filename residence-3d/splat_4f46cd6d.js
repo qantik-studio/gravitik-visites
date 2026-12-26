@@ -24,7 +24,7 @@ function note(texte, relance) {
 const echec = e => { note("La vue 3D n'a pas pu se charger. Touchez l'image pour réessayer", true); throw e }
 const lire = (u, forme) => fetch(u).then(r => { if (!r.ok) throw Error(u + ' : ' + r.status); return r[forme]() })
 
-const S = await lire('scene_82a38711.json', 'json').catch(echec)
+const S = await lire('scene_0c79492a.json', 'json').catch(echec)
 let renderer
 try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: true, powerPreference: 'high-performance' }) }
 catch (e) { note('Cet appareil ne peut pas afficher la vue 3D'); throw e }
@@ -208,10 +208,11 @@ debout.addEventListener('change', cadrer); cadrer()
 const TRI_MS = 100, TRI_DEG = 1.5, leger = !S.heures
 const fin = Math.min(devicePixelRatio || 1, 2), confort = telephone ? Math.min(fin, 1.5) : fin, res = resolution(fin, confort, confort)
 let fixe = '', fige = false, mouvement = 0   // fige : caméra à l'arrêt, image refaite à pleine résolution
+let plein = false, peine = 0   // plein : pendant le vol, le tour garde la netteté de l'arrêt (sinon la façade devient floue d'un coup en quittant le film) ; peine : images trop lentes d'affilée, qui rendent la netteté de mouvement
 function taille() {
   const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return
   if (fixe !== w + 'x' + h) { fixe = w + 'x' + h; renderer.setPixelRatio(res.max); renderer.setSize(w, h, false) }
-  const d = fige ? res.max : res.dpr, L = Math.min(cv.width, Math.ceil(w * d)), H = Math.min(cv.height, Math.ceil(h * d))
+  const d = fige || plein ? res.max : res.dpr, L = Math.min(cv.width, Math.ceil(w * d)), H = Math.min(cv.height, Math.ceil(h * d))
   renderer.setViewport(0, 0, L / res.max, H / res.max); cv.style.transform = L < cv.width || H < cv.height ? `scale(${cv.width / L}, ${cv.height / H})` : ''
   camera.aspect = w / h; camera.fov = champ(camera.aspect, S.fov); camera.updateProjectionMatrix()
   spark.preBlurAmount = flou(H, camera.fov, S.focale_entrainement); spark.blurAmount = 0   // blurAmount éclaircit chaque point élargi, preBlurAmount non
@@ -233,7 +234,8 @@ function trier(t, arret) {
 function boucle(t) { if (perdu || dort || mene) return; requestAnimationFrame(boucle); dessiner(t) }
 function dessiner(t) {
   const dt = t - avant; avant = t
-  if (!fige && (pret || !dessinee) && res.image(dt, dessinee)) taille()   // avant le dessin : redimensionner vide le canevas, qui clignoterait
+  if (plein) { peine = dt > 25 ? peine + 1 : 0; if (peine > 3) { plein = false; taille() } }
+  else if (!fige && !mene && (pret || !dessinee) && res.image(dt, dessinee)) taille()   // avant le dessin : redimensionner vide le canevas, qui clignoterait
   // de près, la caméra reste plus haut : la limite suit la distance en douceur, l'amorti du geste continue par-dessus
   bas += (deg(hauteurMin(ctl.getDistance(), S.hauteur_min)) - bas) * (1 - Math.exp(-Math.min(dt, 100) / 150))
   ctl.maxPolarAngle = Math.PI / 2 - bas
@@ -281,11 +283,11 @@ if (S.nuit && bn) import('./nuit_fbab7270.js').then(({ nuit }) => {
 // Visiter l'appartement : un vol jusqu'au séjour, sans changer de page. Si quelque chose manque, le lien ouvre la visite à part.
 const lien = document.getElementById('entrer')
 if (lien.dataset.vol) {
-  const tour = { THREE, camera, ctl, cv, proche, marque, telephone, mener(oui) { if (mene === oui) return; mene = oui; avant = performance.now(); if (fige) { fige = false; taille() } if (!oui && !dort) requestAnimationFrame(boucle) }, image() { if (!perdu && !dort) dessiner(performance.now()) }, dormir() { dort = true }, reveiller() { if (!dort) return; dort = false; avant = performance.now(); marque(); if (!mene) requestAnimationFrame(boucle) }, nuit: () => !!soiree?.but,
+  const tour = { THREE, camera, ctl, cv, proche, marque, telephone, mener(oui) { if (mene === oui) return; mene = oui; avant = performance.now(); peine = -6; if (oui) { plein = true; fige = false } else { fige = plein; plein = false } taille(); if (!oui && !dort) requestAnimationFrame(boucle) }, image() { if (!perdu && !dort) dessiner(performance.now()) }, dormir() { dort = true }, reveiller() { if (!dort) return; dort = false; avant = performance.now(); if (mene) { peine = -6; if (!plein) { plein = true; taille() } } marque(); if (!mene) requestAnimationFrame(boucle) }, nuit: () => !!soiree?.but,
     perdu: () => perdu || renderer.getContext().isContextLost(),
     liberer() { scene.remove(splat); splat.dispose?.(); renderer.dispose(); renderer.forceContextLoss() } }
   const base = new URL(lien.dataset.vol, location.href).href; let porte = null
-  const preparer = () => porte ??= import('./entree_3f6a510b.js').then(m => window.__vue.entree = m.entree(tour, { base, toile: document.getElementById('dedans'), film: Q.get('film') === '0' ? null : S.film, toileFilm: document.getElementById('film'), surProgres: f => { charge.style.opacity = f < 1 ? 1 : 0; charge.style.width = 100 * f + '%' } }))
+  const preparer = () => porte ??= import('./entree_43635d7e.js').then(m => window.__vue.entree = m.entree(tour, { base, toile: document.getElementById('dedans'), film: Q.get('film') === '0' ? null : S.film, toileFilm: document.getElementById('film'), surProgres: f => { charge.style.opacity = f < 1 ? 1 : 0; charge.style.width = 100 * f + '%' } }))
   lien.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey || !pret) return; e.preventDefault(); clearTimeout(minuterie); aide.classList.add('cache'); preparer().then(p => p.entrer()).catch(e => { console.warn('vol', e); location.href = lien.href }) })
   lien.addEventListener('pointerenter', () => { if (pret) preparer().then(p => p.prechauffer()) }, { once: true })
   // L'appartement se prépare derrière dès que le tour est affiché, par petits morceaux et seulement quand rien ne bouge : au clic, le vol part aussitôt.

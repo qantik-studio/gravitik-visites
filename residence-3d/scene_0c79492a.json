@@ -1,6 +1,6 @@
 {
- "splat": "residence_4d09f3c0.spz",
- "splat_telephone": "residence_tel_47b45204.spz",
+ "splat": "residence_7abf8cb4.spz",
+ "splat_telephone": "residence_tel_688ed9ae.spz",
  "transform": {
   "position": [
    10.0,
@@ -9648,6 +9648,21 @@
  "film": {
   "ips": 60,
   "reste": [
+   21.1152,
+   20.6818,
+   20.2485,
+   19.8152,
+   19.3818,
+   18.9485,
+   18.5152,
+   18.0818,
+   17.6485,
+   17.2152,
+   16.7818,
+   16.3485,
+   15.9152,
+   15.482,
+   15.051,
    14.6242,
    14.2002,
    13.7833,
@@ -9719,12 +9734,12 @@
    2.6777
   ],
   "debout": {
-   "aller": "film_debout_aller_583a3694.mp4",
-   "retour": "film_debout_retour_73deb07d.mp4"
+   "aller": "film_debout_aller_09e58cbc.mp4",
+   "retour": "film_debout_retour_cd40f7c8.mp4"
   },
   "couche": {
-   "aller": "film_couche_aller_69c6e303.mp4",
-   "retour": "film_couche_retour_97396cb5.mp4"
+   "aller": "film_couche_aller_7ceb12b2.mp4",
+   "retour": "film_couche_retour_6e340cb7.mp4"
   }
  }
 }

@@ -24,7 +24,7 @@ function note(texte, relance) {
 const echec = e => { note("La vue 3D n'a pas pu se charger. Touchez l'image pour réessayer", true); throw e }
 const lire = (u, forme) => fetch(u).then(r => { if (!r.ok) throw Error(u + ' : ' + r.status); return r[forme]() })
 
-const S = await lire('scene_bf8c4b6c.json', 'json').catch(echec)
+const S = await lire('scene_82a38711.json', 'json').catch(echec)
 let renderer
 try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: true, powerPreference: 'high-performance' }) }
 catch (e) { note('Cet appareil ne peut pas afficher la vue 3D'); throw e }
@@ -285,12 +285,13 @@ if (lien.dataset.vol) {
     perdu: () => perdu || renderer.getContext().isContextLost(),
     liberer() { scene.remove(splat); splat.dispose?.(); renderer.dispose(); renderer.forceContextLoss() } }
   const base = new URL(lien.dataset.vol, location.href).href; let porte = null
-  const preparer = () => porte ??= import('./entree_254af4d5.js').then(m => window.__vue.entree = m.entree(tour, { base, toile: document.getElementById('dedans'), film: Q.get('film') === '0' ? null : S.film, toileFilm: document.getElementById('film'), surProgres: f => { charge.style.opacity = f < 1 ? 1 : 0; charge.style.width = 100 * f + '%' } }))
+  const preparer = () => porte ??= import('./entree_3f6a510b.js').then(m => window.__vue.entree = m.entree(tour, { base, toile: document.getElementById('dedans'), film: Q.get('film') === '0' ? null : S.film, toileFilm: document.getElementById('film'), surProgres: f => { charge.style.opacity = f < 1 ? 1 : 0; charge.style.width = 100 * f + '%' } }))
   lien.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey || !pret) return; e.preventDefault(); clearTimeout(minuterie); aide.classList.add('cache'); preparer().then(p => p.entrer()).catch(e => { console.warn('vol', e); location.href = lien.href }) })
   lien.addEventListener('pointerenter', () => { if (pret) preparer().then(p => p.prechauffer()) }, { once: true })
-  // ordinateur : dès que le visiteur ne touche plus à rien, l'appartement se prépare sans bruit, derrière
-  // téléphone : seuls les fichiers arrivent d'avance, rien n'est monté tant que l'on n'entre pas
-  if (!navigator.connection?.saveData) { const v = setInterval(() => { if (pret && !mene && performance.now() - mouvement > (telephone ? 2500 : 900)) { clearInterval(v); preparer().then(p => telephone ? p.prechauffer() : p.preparer()).catch(e => console.warn('appartement', e)) } }, 700) }
+  // L'appartement se prépare derrière dès que le tour est affiché, par petits morceaux et seulement quand rien ne bouge : au clic, le vol part aussitôt.
+  // Un téléphone qui annonce moins de 4 Go de mémoire ne reçoit d'avance que les fichiers.
+  let pressee = false; globalThis.__pressee = () => { pressee = true }; globalThis.__repos = async () => { while (!pressee && performance.now() - mouvement < 320) await new Promise(ok => setTimeout(ok, 60)) }
+  if (!navigator.connection?.saveData) { const v = setInterval(() => { if (pret && !mene && performance.now() - mouvement > 450) { clearInterval(v); preparer().then(p => telephone && navigator.deviceMemory < 4 ? p.prechauffer() : p.preparer()).catch(e => console.warn('appartement', e)) } }, 120) }
 }
 
 window.__vue = { get soiree() { return soiree }, renderer, spark, splat, camera, ctl, scene, res, get pret() { return pret } }

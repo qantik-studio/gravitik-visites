@@ -40,10 +40,12 @@
   body:not(.dedans) .int { opacity: 0 !important; pointer-events: none !important }
   body:not(.dedans) .int * { pointer-events: none !important }
   .pret .bouton { opacity: 1; transform: none }
+  /* éteint tant que l'appartement n'est pas prêt : la barre rouge du bas dit où on en est (splat.js) */
+  .bouton.bloque { opacity: .5; transform: none; filter: grayscale(.55) brightness(.75); cursor: default; pointer-events: none }
   .bouton:active { transform: scale(.96) }
   @media (hover: hover) { .bouton:hover { filter: brightness(1.14) } }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
-  #charge { position: fixed; left: 0; bottom: 0; height: 2px; width: 0; background: var(--accent); transition: width .3s, opacity .6s }
+  #charge { position: fixed; left: 0; bottom: 0; height: 4px; width: 0; background: var(--accent); transition: width .3s, opacity .6s }
   @media (max-width: 900px) and (min-aspect-ratio: 1/1) { :root { --pied: max(16px, env(safe-area-inset-bottom)) } h1 { font-size: 24px } #aide { font-size: 14px; margin-top: 5px } .bouton { padding: 14px 20px; font-size: 15px } }
   @media (max-width: 430px) { #actions { gap: 8px } .bouton { padding: 16px 18px; font-size: 16px } }
   @media (max-aspect-ratio: 1/1) { :root { --pied: max(26px, env(safe-area-inset-bottom)) } #bas { left: 22px; right: 22px; max-width: none; text-align: center; bottom: calc(var(--pied) + 72px) } h1 { font-size: 30px } }
@@ -60,11 +62,13 @@
 <picture id="attente"><source media="(orientation: portrait)" srcset="attente_portrait_b1f9d0fb.jpg"><img src="attente_f5fd7a86.jpg" alt="" fetchpriority="high"></picture>
 <div id="voile"></div>
 <div id="bas"><h1>Résidence</h1><p id="aide" class="cache" role="status">Glissez pour tourner</p></div>
-<div id="actions"><a id="entrer" class="bouton" href="/gravitik-visites/residence-3d/visite-6/" data-vol="visite-6/">Visiter l’appartement</a><button id="nuit" class="bouton second" type="button" hidden>Voir de nuit</button></div>
+<div id="actions"><a id="entrer" class="bouton bloque" aria-disabled="true" href="/gravitik-visites/residence-3d/visite-6/" data-vol="visite-6/">Visiter l’appartement</a><button id="nuit" class="bouton second" type="button" hidden>Voir de nuit</button></div>
 <div id="charge"></div>
 <script>
   // navigateur trop ancien pour la vue 3D, ou code de la vue qui n'arrive pas : l'image reste, avec une phrase
   var ancien = !(HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))
+  var entrer = document.getElementById('entrer')
+  entrer.addEventListener('click', function (e) { if (entrer.classList.contains('bloque')) e.preventDefault() })
   function sansVue(texte) { var a = document.getElementById('aide'); a.textContent = texte; a.className = ''; document.body.className = 'pret' }
   function incomplet() {
     if (ancien) return
@@ -72,6 +76,6 @@
     addEventListener('pointerup', function () { location.reload() }, { once: true }) }
   if (ancien) sansVue('Cet appareil ne peut pas afficher la vue 3D')
 </script>
-<script type="module" src="splat_4f46cd6d.js" onerror="incomplet()"></script>
+<script type="module" src="splat_774a9f1d.js" onerror="incomplet()"></script>
 </body>
 </html>

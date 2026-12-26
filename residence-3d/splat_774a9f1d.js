@@ -14,6 +14,11 @@ const [cv, attente, aide, charge] = ['vue', 'attente', 'aide', 'charge'].map(i =
 const Q = new URLSearchParams(location.search), deg = THREE.MathUtils.degToRad
 let minuterie, dirty = true
 const marque = () => { dirty = true }
+// La barre du bas, une seule pour toute la page : le tour en première moitié, l'appartement en seconde. Elle n'avance que dans un sens
+const lien = document.getElementById('entrer'); let jauges = 0, avancee = performance.now()
+const jauge = p => { if (p <= jauges) return; jauges = p; avancee = performance.now(); charge.style.width = 100 * Math.min(1, p) + '%'; charge.style.opacity = p < 1 ? 1 : 0 }
+const bloquer = () => { lien.classList.add('bloque'); lien.setAttribute('aria-disabled', 'true'); jauges = 0; charge.style.transition = 'none'; charge.style.width = 0; void charge.offsetWidth; charge.style.transition = ''; avancee = performance.now() }
+const liberer = () => { lien.classList.remove('bloque'); lien.removeAttribute('aria-disabled'); jauge(1) }
 
 // Une phrase sur l'image d'ouverture, quand la vue 3D ne peut pas être montrée
 function note(texte, relance) {
@@ -24,7 +29,7 @@ function note(texte, relance) {
 const echec = e => { note("La vue 3D n'a pas pu se charger. Touchez l'image pour réessayer", true); throw e }
 const lire = (u, forme) => fetch(u).then(r => { if (!r.ok) throw Error(u + ' : ' + r.status); return r[forme]() })
 
-const S = await lire('scene_c2778d95.json', 'json').catch(echec)
+const S = await lire('scene_0c79492a.json', 'json').catch(echec)
 let renderer
 try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: true, powerPreference: 'high-performance' }) }
 catch (e) { note('Cet appareil ne peut pas afficher la vue 3D'); throw e }
@@ -180,7 +185,7 @@ const proche = new THREE.Vector2(8, 13)
 const autre = /^[\w-]+\.spz$/.exec(Q.get('splat') ?? '')   // essais : ?splat=mini.spz, un fichier du même dossier et rien d'autre
 // Téléphone : un fichier plus léger, fait pour la taille de son écran. Moins de points à télécharger, à trier et à dessiner.
 const telephone = Math.min(screen.width, screen.height) < 600 && matchMedia('(pointer: coarse)').matches
-const splat = new SplatMesh({ url: autre?.[0] ?? (telephone && S.splat_telephone || S.splat), onProgress: e => { if (e.total) charge.style.width = (100 * e.loaded / e.total) + '%' } })
+const splat = new SplatMesh({ url: autre?.[0] ?? (telephone && S.splat_telephone || S.splat), onProgress: e => { if (e.total) jauge(.5 * e.loaded / e.total) } })
 splat.position.set(...S.transform.position); splat.quaternion.set(...S.transform.quaternion); splat.scale.setScalar(S.transform.scale ?? 1)
 scene.add(splat)
 
@@ -251,7 +256,7 @@ function dessiner(t) {
 }
 requestAnimationFrame(boucle)
 function ouvrir() {
-  document.body.classList.add('pret'); spark.autoUpdate = !leger; pret = ctl.enabled = true; cv.style.visibility = 'visible'; attente.classList.add('cache'); charge.style.opacity = 0
+  document.body.classList.add('pret'); spark.autoUpdate = !leger; pret = ctl.enabled = true; cv.style.visibility = 'visible'; attente.classList.add('cache'); jauge(.5)
   aide.classList.remove('cache'); minuterie = setTimeout(() => aide.classList.add('cache'), 6000)
 }
 Promise.all([splat.initialized, solMaillage(S.sol_mesh), reliefMaillage(REL), S.heures ? null : cielDome(REL.ciel)]).then(() => { complet = true; marque() }).catch(echec)
@@ -270,30 +275,39 @@ cv.addEventListener('webglcontextlost', e => { e.preventDefault(); perdu = true;
 cv.addEventListener('webglcontextrestored', () => { if (!dort) relancer() })   // certains téléphones ne rendent jamais le contexte : d'où le délai ci-dessus
 
 // Jour et nuit : le bouton n'apparaît que si la page a sa version de nuit
-const bn = document.getElementById('nuit')
-if (S.nuit && bn) import('./nuit_fbab7270.js').then(({ nuit }) => {
+const bn = document.getElementById('nuit'); let heureDite = () => {}
+if (S.nuit && bn) import('./nuit_f89bce74.js').then(({ nuit }) => {
   soiree = nuit(S.nuit, { THREE, scene, splat, spark, camera, uB, uS, texture, telephone, marque }); bn.hidden = false
-  const dire = () => { bn.textContent = soiree.but ? 'Voir de jour' : 'Voir de nuit' }
+  const dire = heureDite = () => { bn.textContent = soiree.but ? 'Voir de jour' : 'Voir de nuit'; document.body.classList.toggle('noir', !!soiree.but) }
   bn.addEventListener('click', async () => { if (bn.disabled || !pret) return; bn.disabled = true; bn.classList.add('attend')
-    try { await soiree.aller(soiree.but ? 0 : 1); dire(); document.body.classList.toggle('noir', !!soiree.but) } catch (e) { console.warn(e); bn.hidden = true }
+    const libre = !lien.classList.contains('bloque') && window.__vue.entree?.visite; if (libre) { bloquer(); jauge(.2) }
+    try { await soiree.aller(soiree.but ? 0 : 1); dire(); if (libre) { jauge(.6); await window.__vue.entree.accorder(); liberer() } } catch (e) { console.warn(e); bn.hidden = true; if (libre) liberer() }
     bn.disabled = false; bn.classList.remove('attend') })
   if (Q.get('nuit') === '1') { const v = setInterval(() => { if (pret) { clearInterval(v); bn.click() } }, 100) }
 }).catch(e => console.warn('nuit', e))
 
 // Visiter l'appartement : un vol jusqu'au séjour, sans changer de page. Si quelque chose manque, le lien ouvre la visite à part.
-const lien = document.getElementById('entrer')
 if (lien.dataset.vol) {
-  const tour = { THREE, camera, ctl, cv, proche, marque, telephone, mener(oui) { if (mene === oui) return; mene = oui; avant = performance.now(); peine = -6; if (oui) { plein = true; fige = false } else { fige = plein; plein = false } taille(); if (!oui && !dort) requestAnimationFrame(boucle) }, image() { if (!perdu && !dort) dessiner(performance.now()) }, dormir() { dort = true }, reveiller() { if (!dort) return; dort = false; avant = performance.now(); if (mene) { peine = -6; if (!plein) { plein = true; taille() } } marque(); if (!mene) requestAnimationFrame(boucle) }, nuit: () => !!soiree?.but,
+  const tour = { THREE, camera, ctl, cv, proche, marque, telephone, mener(oui) { if (mene === oui) return; mene = oui; avant = performance.now(); peine = -6; if (oui) { plein = true; fige = false } else { fige = plein; plein = false } taille(); if (!oui && !dort) requestAnimationFrame(boucle) }, image() { if (!perdu && !dort) dessiner(performance.now()) }, dormir() { dort = true }, reveiller() { if (!dort) return; dort = false; avant = performance.now(); if (mene) { peine = -6; if (!plein) { plein = true; taille() } } marque(); if (!mene) requestAnimationFrame(boucle) }, nuit: () => !!soiree?.but, fixer: n => { if (soiree?.fixer(n ? 1 : 0)) heureDite() }, assombrir: () => soiree?.charger().catch(e => console.warn('nuit', e)),
     perdu: () => perdu || renderer.getContext().isContextLost(),
     liberer() { scene.remove(splat); splat.dispose?.(); renderer.dispose(); renderer.forceContextLoss() } }
   const base = new URL(lien.dataset.vol, location.href).href; let porte = null
-  const preparer = () => porte ??= import('./entree_43635d7e.js').then(m => window.__vue.entree = m.entree(tour, { base, toile: document.getElementById('dedans'), film: Q.get('film') === '0' ? null : S.film, toileFilm: document.getElementById('film'), surProgres: f => { charge.style.opacity = f < 1 ? 1 : 0; charge.style.width = 100 * f + '%' } }))
-  lien.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey || !pret) return; e.preventDefault(); clearTimeout(minuterie); aide.classList.add('cache'); preparer().then(p => p.entrer()).catch(e => { console.warn('vol', e); location.href = lien.href }) })
-  lien.addEventListener('pointerenter', () => { if (pret) preparer().then(p => p.prechauffer()) }, { once: true })
-  // L'appartement se prépare derrière dès que le tour est affiché, par petits morceaux et seulement quand rien ne bouge : au clic, le vol part aussitôt.
-  // Un téléphone qui annonce moins de 4 Go de mémoire ne reçoit d'avance que les fichiers.
-  let pressee = false; globalThis.__pressee = () => { pressee = true }; globalThis.__repos = async () => { while (!pressee && performance.now() - mouvement < 320) await new Promise(ok => setTimeout(ok, 60)) }
-  if (!navigator.connection?.saveData) { const v = setInterval(() => { if (pret && !mene && performance.now() - mouvement > 450) { clearInterval(v); preparer().then(p => telephone && navigator.deviceMemory < 4 ? p.prechauffer() : p.preparer()).catch(e => console.warn('appartement', e)) } }, 120) }
+  const preparer = () => porte ??= import('./entree_f8cc540c.js').then(m => window.__vue.entree = m.entree(tour, { base, toile: document.getElementById('dedans'), film: Q.get('film') === '0' ? null : S.film, toileFilm: document.getElementById('film') }))
+  // Le bouton ne s'allume que lorsque tout est prêt à voler (reçu, monté sur la carte, film chargé) : au clic, la caméra part aussitôt, sans attente ni zoom.
+  // Un téléphone qui annonce moins de 4 Go de mémoire, ou un visiteur qui économise ses données, ne charge l'appartement qu'au clic : le bouton s'éteint alors le temps qu'il faut.
+  const demande = !!navigator.connection?.saveData, petit = telephone && navigator.deviceMemory < 4; let prete = false, secours = false
+  const monter = (de = 0) => preparer().then(p => p.preparer(f => jauge(de + (1 - de) * Math.min(.999, f)))).then(() => { prete = true; secours = false; liberer() })
+  const panne = e => { console.warn('appartement', e); secours = true; liberer() }      // le lien ouvre alors la visite sur sa propre page
+  const partir = () => { clearTimeout(minuterie); aide.classList.add('cache'); return preparer().then(p => p.entrer()).catch(e => { console.warn('vol', e); location.href = lien.href }) }
+  lien.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey || secours) return; e.preventDefault(); if (lien.classList.contains('bloque') || !pret) return; if (prete) return partir(); pressee = true; bloquer(); monter().then(partir, panne) })
+  // L'appartement se monte derrière le tour par petits morceaux, quand rien ne bouge ; si le visiteur tourne sans arrêt, il attend cinq secondes en tout, puis se monte quand même
+  let pressee = false, patience = 5000; globalThis.__repos = async () => { while (!pressee && patience > 0 && performance.now() - mouvement < 320) { patience -= 60; await new Promise(ok => setTimeout(ok, 60)) } }
+  const v = setInterval(() => {
+    if (!pret) return; clearInterval(v)
+    if (demande) return liberer(); if (petit) return preparer().then(p => p.prechauffer(f => jauge(.5 + .499 * f))).then(liberer, panne)
+    monter(.5).catch(panne)
+  }, 60)
+  setInterval(() => { if (pret && !prete && lien.classList.contains('bloque') && !document.hidden && performance.now() - avancee > 25000) panne('plus rien ne vient') }, 2000)
 }
 
 window.__vue = { get soiree() { return soiree }, renderer, spark, splat, camera, ctl, scene, res, get pret() { return pret } }

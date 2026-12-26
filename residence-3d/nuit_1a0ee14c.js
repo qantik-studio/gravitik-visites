@@ -1,6 +1,6 @@
 // Jour et nuit du tour : mêmes points, deux jeux de couleurs. les mêmes vues ont été calculées de jour et de nuit ; la forme des points
 // vient du jour, la nuit ne leur a appris que d'autres couleurs. Rien ne se dédouble pendant le passage : seule la lumière change.
-// scene.json, clé nuit : couleurs (par point : rouge, vert, bleu, part de lampe, rangés plan par plan, gzip), couleurs_telephone,
+// scene.json, clé nuit : couleurs (par point : rouge, vert, bleu en racine de c / 2,25, part de lampe, rangés plan par plan, gzip), couleurs_telephone,
 //   atlas (collines de nuit), fond (mer et ciel de nuit), ciel, large et proche (sol de nuit)
 import { RgbaArray, dyno, readRgbaArray } from '@sparkjsdev/spark'
 
@@ -15,7 +15,7 @@ async function octets(u) {
 }
 
 export function nuit(N, { THREE, scene, splat, spark, camera, uB, uS, texture, telephone, marque }) {
-  let u = 0, but = 0, pret = null
+  let u = 0, but = 0, pret = null, chargee = false
   const tU = new dyno.DynoFloat({ value: 0 }), tO = new dyno.DynoFloat({ value: 0 }), tL = new dyno.DynoFloat({ value: 0 }), tT = new dyno.DynoVec3({ value: new THREE.Vector3(1, 1, 1) })
   const ciel = scene.getObjectByName('ciel').material
 
@@ -30,11 +30,11 @@ export function nuit(N, { THREE, scene, splat, spark, camera, uB, uS, texture, t
     splat.objectModifier = dyno.dynoBlock({ gsplat: dyno.Gsplat }, { gsplat: dyno.Gsplat }, ({ gsplat }) => {
       const { index, rgba } = dyno.splitGsplat(gsplat).outputs, noc = readRgbaArray(table.dyno, index)
       const { c: teinte } = new dyno.Dyno({ inTypes: { j: 'vec4', n: 'vec4', o: 'float', l: 'float', t: 'vec3' }, outTypes: { c: 'vec4' },
-        statements: ({ inputs: i, outputs: s }) => [`${s.c} = vec4(mix(${i.j}.rgb * ${i.t}, ${i.n}.rgb, mix(${i.o}, ${i.l}, ${i.n}.a)), ${i.j}.a);`] }).apply({ j: rgba, n: noc, o: tO, l: tL, t: tT })
+        statements: ({ inputs: i, outputs: s }) => [`${s.c} = vec4(mix(${i.j}.rgb * ${i.t}, 2.25 * ${i.n}.rgb * ${i.n}.rgb, mix(${i.o}, ${i.l}, ${i.n}.a)), ${i.j}.a);`] }).apply({ j: rgba, n: noc, o: tO, l: tL, t: tT })
       return { gsplat: dyno.combineGsplat({ gsplat, rgba: teinte }) }
     })
-    splat.updateGenerator()
-  })()
+    splat.updateGenerator(); chargee = true
+  })().catch(e => { pret = null; throw e })
 
   function poser(x) {
     u = x; const t = soir(u), o = ombre(u); tU.value = u; tO.value = o; tL.value = lampe(u); tT.value.set(...t)
@@ -47,5 +47,5 @@ export function nuit(N, { THREE, scene, splat, spark, camera, uB, uS, texture, t
     if (u === but) { if (suite && !spark.sorting) { suite = false; poser(u) } return suite }
     suite = true; const p = Math.min(dt, 60) / 3600; poser(u < but ? Math.min(but, u + p) : Math.max(but, u - p)); return true
   }
-  return { charger, image, poser: async x => { await charger(); but = x; poser(x) }, get u() { return u }, get but() { return but }, aller: async v => { await charger(); but = v; marque() } }
+  return { charger, image, fixer(x) { if (!chargee) return false; if (but !== x || u !== x) { but = x; poser(x) } return true }, poser: async x => { await charger(); but = x; poser(x) }, get u() { return u }, get but() { return but }, aller: async v => { await charger(); but = v; marque() } }
 }

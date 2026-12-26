@@ -1,0 +1,901 @@
+{
+ "depart": {
+  "pos": [
+   12.75,
+   7.735,
+   -4.45
+  ],
+  "regard": [
+   17.6,
+   7.2,
+   -3.6
+  ]
+ },
+ "yeux": 1.62,
+ "sol_y": 6.115,
+ "pieces": [
+  {
+   "id": "sejour",
+   "nom": "Séjour",
+   "boite": [
+    [
+     11.6,
+     6.115,
+     -5.54
+    ],
+    [
+     19.8,
+     8.89,
+     -2.7
+    ]
+   ],
+   "sonde": [
+    15.0,
+    7.55,
+    -4.3
+   ],
+   "expo": {
+    "jour": 1.6,
+    "soir": 2.3,
+    "nuit": 2.9
+   }
+  },
+  {
+   "id": "chambre",
+   "nom": "Chambre",
+   "boite": [
+    [
+     15.55,
+     6.115,
+     -8.8
+    ],
+    [
+     19.8,
+     8.89,
+     -5.65
+    ]
+   ],
+   "sonde": [
+    18.05,
+    7.6,
+    -7.2
+   ],
+   "expo": {
+    "jour": 2.4,
+    "soir": 2.8,
+    "nuit": 3.2
+   }
+  },
+  {
+   "id": "bains",
+   "nom": "Salle de bains",
+   "boite": [
+    [
+     11.6,
+     6.115,
+     -8.8
+    ],
+    [
+     15.45,
+     8.89,
+     -5.65
+    ]
+   ],
+   "sonde": [
+    13.7,
+    7.6,
+    -7.3
+   ],
+   "expo": {
+    "jour": 2.6,
+    "soir": 2.7,
+    "nuit": 2.7
+   }
+  },
+  {
+   "id": "terrasse",
+   "nom": "Terrasse",
+   "boite": [
+    [
+     10.05,
+     6.14,
+     -2.5
+    ],
+    [
+     19.97,
+     8.9,
+     0.0
+    ]
+   ],
+   "sonde": [
+    15.2,
+    7.6,
+    -1.3
+   ],
+   "expo": {
+    "jour": 0.0,
+    "soir": 1.6,
+    "nuit": 3.2
+   },
+   "dehors": true
+  }
+ ],
+ "collision": {
+  "fichier": "collision.png",
+  "origine": [
+   10.0,
+   -9.0
+  ],
+  "pas": 0.05,
+  "w": 202,
+  "h": 182
+ },
+ "atlas": [
+  {
+   "id": 0,
+   "taille": 2048
+  },
+  {
+   "id": 1,
+   "taille": 2048
+  }
+ ],
+ "lumieres": [
+  {
+   "id": "arc",
+   "nom": "Lampadaire",
+   "genre": "lampe",
+   "piece": "sejour",
+   "pos": [
+    16.1,
+    7.335,
+    -5.3
+   ],
+   "points": [
+    [
+     16.1,
+     7.335,
+     -5.3
+    ]
+   ],
+   "teinte": [
+    1,
+    0.7,
+    0.42
+   ],
+   "teinte_neutre": [
+    0.93,
+    0.82,
+    0.69
+   ],
+   "noeuds": [
+    "LAMPE_arc"
+   ],
+   "force": 0.5,
+   "cartes": {
+    "0": {
+     "f": "lumiere/arc_0.webp",
+     "max": 0.6
+    },
+    "1": {
+     "f": "lumiere/arc_1.webp",
+     "max": 2.0
+    }
+   }
+  },
+  {
+   "id": "spots",
+   "nom": "Spots",
+   "genre": "lampe",
+   "piece": "sejour",
+   "pos": [
+    15.5,
+    8.872,
+    -4.0
+   ],
+   "points": [
+    [
+     12.6,
+     8.872,
+     -4.0
+    ],
+    [
+     14.4,
+     8.872,
+     -4.0
+    ],
+    [
+     16.4,
+     8.872,
+     -4.0
+    ],
+    [
+     18.6,
+     8.872,
+     -4.0
+    ]
+   ],
+   "teinte": [
+    1,
+    0.7,
+    0.42
+   ],
+   "teinte_neutre": [
+    0.93,
+    0.82,
+    0.69
+   ],
+   "noeuds": [
+    "LAMPE_spots"
+   ],
+   "force": 0.5,
+   "cartes": {
+    "0": {
+     "f": "lumiere/spots_0.webp",
+     "max": 0.6
+    },
+    "1": {
+     "f": "lumiere/spots_1.webp",
+     "max": 0.6
+    }
+   }
+  },
+  {
+   "id": "suspension",
+   "nom": "Suspension",
+   "genre": "lampe",
+   "piece": "sejour",
+   "pos": [
+    13.69,
+    8.02,
+    -3.775
+   ],
+   "points": [
+    [
+     13.69,
+     8.02,
+     -3.775
+    ]
+   ],
+   "teinte": [
+    1,
+    0.7,
+    0.42
+   ],
+   "teinte_neutre": [
+    0.93,
+    0.82,
+    0.69
+   ],
+   "noeuds": [
+    "LAMPE_suspension"
+   ],
+   "force": 0.5,
+   "cartes": {
+    "0": {
+     "f": "lumiere/suspension_0.webp",
+     "max": 0.6
+    },
+    "1": {
+     "f": "lumiere/suspension_1.webp",
+     "max": 2.0
+    }
+   }
+  },
+  {
+   "id": "reglette",
+   "nom": "Plan de travail",
+   "genre": "lampe",
+   "piece": "sejour",
+   "pos": [
+    11.905,
+    7.612,
+    -3.41
+   ],
+   "points": [
+    [
+     11.905,
+     7.612,
+     -3.41
+    ]
+   ],
+   "teinte": [
+    1,
+    0.7,
+    0.42
+   ],
+   "teinte_neutre": [
+    0.93,
+    0.82,
+    0.69
+   ],
+   "noeuds": [
+    "LAMPE_reglette"
+   ],
+   "force": 0.5,
+   "cartes": {
+    "0": {
+     "f": "lumiere/reglette_0.webp",
+     "max": 0.6
+    },
+    "1": {
+     "f": "lumiere/reglette_1.webp",
+     "max": 0.90527
+    }
+   }
+  },
+  {
+   "id": "chevet",
+   "nom": "Lampe de chevet",
+   "genre": "lampe",
+   "piece": "chambre",
+   "pos": [
+    19.28,
+    7.235,
+    -8.605
+   ],
+   "points": [
+    [
+     19.28,
+     7.235,
+     -8.605
+    ]
+   ],
+   "teinte": [
+    1,
+    0.7,
+    0.42
+   ],
+   "teinte_neutre": [
+    0.93,
+    0.82,
+    0.69
+   ],
+   "noeuds": [
+    "LAMPE_chevet"
+   ],
+   "force": 0.5,
+   "cartes": {
+    "0": {
+     "f": "lumiere/chevet_0.webp",
+     "max": 0.6
+    },
+    "1": {
+     "f": "lumiere/chevet_1.webp",
+     "max": 1.15617
+    }
+   }
+  },
+  {
+   "id": "appliques",
+   "nom": "Appliques",
+   "genre": "lampe",
+   "piece": "chambre",
+   "pos": [
+    15.69,
+    7.36,
+    -7.25
+   ],
+   "points": [
+    [
+     15.66,
+     7.318,
+     -6.22
+    ],
+    [
+     15.66,
+     7.318,
+     -8.28
+    ]
+   ],
+   "teinte": [
+    1,
+    0.7,
+    0.42
+   ],
+   "teinte_neutre": [
+    0.93,
+    0.82,
+    0.69
+   ],
+   "noeuds": [
+    "LAMPE_applique_1",
+    "LAMPE_applique_2"
+   ],
+   "force": 0.5,
+   "cartes": {
+    "0": {
+     "f": "lumiere/appliques_0.webp",
+     "max": 0.66832
+    },
+    "1": {
+     "f": "lumiere/appliques_1.webp",
+     "max": 0.6
+    }
+   }
+  },
+  {
+   "id": "bains",
+   "nom": "Salle de bains",
+   "genre": "lampe",
+   "piece": "bains",
+   "pos": [
+    15.38,
+    7.63,
+    -7.05
+   ],
+   "points": [
+    [
+     15.38,
+     7.63,
+     -7.05
+    ],
+    [
+     12.1,
+     8.86,
+     -7.9
+    ],
+    [
+     14.05,
+     8.86,
+     -8.2
+    ],
+    [
+     13.9,
+     8.86,
+     -6.6
+    ]
+   ],
+   "teinte": [
+    1,
+    0.7,
+    0.42
+   ],
+   "teinte_neutre": [
+    0.93,
+    0.82,
+    0.69
+   ],
+   "noeuds": [
+    "LAMPE_bains"
+   ],
+   "force": 0.5,
+   "cartes": {
+    "0": {
+     "f": "lumiere/bains_0.webp",
+     "max": 0.6
+    },
+    "1": {
+     "f": "lumiere/bains_1.webp",
+     "max": 1.21635
+    }
+   }
+  },
+  {
+   "id": "ciel",
+   "genre": "jour",
+   "force": 2.4,
+   "cartes": {
+    "0": {
+     "f": "lumiere/ciel_0.webp",
+     "max": 0.6
+    },
+    "1": {
+     "f": "lumiere/ciel_1.webp",
+     "max": 1.21012
+    }
+   }
+  },
+  {
+   "id": "soleil",
+   "genre": "jour",
+   "force": 1.0,
+   "cartes": {
+    "0": {
+     "f": "lumiere/soleil_0.webp",
+     "max": 2.87058
+    },
+    "1": {
+     "f": "lumiere/soleil_1.webp",
+     "max": 2.56603
+    }
+   }
+  },
+  {
+   "id": "rebond",
+   "genre": "jour",
+   "force": 1.0,
+   "cartes": {
+    "0": {
+     "f": "lumiere/rebond_0.webp",
+     "max": 0.20529
+    },
+    "1": {
+     "f": "lumiere/rebond_1.webp",
+     "max": 0.6
+    }
+   }
+  },
+  {
+   "id": "lune",
+   "genre": "nuit",
+   "force": 1.0,
+   "cartes": {
+    "0": {
+     "f": "lumiere/lune_0.webp",
+     "max": 0.11345
+    },
+    "1": {
+     "f": "lumiere/lune_1.webp",
+     "max": 0.02618
+    }
+   }
+  }
+ ],
+ "portes": [
+  {
+   "noeud": "PORTE_bains",
+   "nom": "Porte de la salle de bains",
+   "genre": "battante",
+   "pivot": [
+    13.5965,
+    6.115,
+    -5.6465
+   ],
+   "angle_deg": 90,
+   "ouverte": true,
+   "emprise": [
+    [
+     13.6,
+     -5.605
+    ],
+    [
+     14.4,
+     -5.605
+    ],
+    [
+     14.4,
+     -5.645
+    ],
+    [
+     13.6,
+     -5.645
+    ]
+   ]
+  },
+  {
+   "noeud": "PORTE_chambre",
+   "nom": "Porte de la chambre",
+   "genre": "coulissante",
+   "pivot": [
+    17.806,
+    6.115,
+    -5.6
+   ],
+   "course": [
+    -0.8,
+    0.0,
+    0.0
+   ],
+   "ouverte": true,
+   "emprise": [
+    [
+     17.406,
+     -5.58
+    ],
+    [
+     18.206,
+     -5.58
+    ],
+    [
+     18.206,
+     -5.62
+    ],
+    [
+     17.406,
+     -5.62
+    ]
+   ]
+  },
+  {
+   "noeud": "PORTE_baie",
+   "nom": "Baie vitrée",
+   "genre": "coulissante",
+   "pivot": [
+    16.5625,
+    6.115,
+    -2.655
+   ],
+   "course": [
+    -1.625,
+    0.0,
+    0.0
+   ],
+   "ouverte": true,
+   "emprise": [
+    [
+     15.735,
+     -2.637
+    ],
+    [
+     17.39,
+     -2.637
+    ],
+    [
+     17.39,
+     -2.673
+    ],
+    [
+     15.735,
+     -2.673
+    ]
+   ]
+  }
+ ],
+ "meubles": [
+  {
+   "noeud": "MEUBLE_fauteuil",
+   "nom": "Fauteuil",
+   "piece": "sejour",
+   "centre": [
+    18.9349,
+    -3.8618
+   ],
+   "demi": [
+    0.4163,
+    0.3888
+   ],
+   "rot": -1.24966,
+   "haut": 0.961,
+   "ombre": "ombres/fauteuil.webp",
+   "ombre_demi": [
+    0.9663,
+    0.9388
+   ]
+  },
+  {
+   "noeud": "MEUBLE_table_basse",
+   "nom": "Table basse",
+   "piece": "sejour",
+   "centre": [
+    16.1,
+    -3.85
+   ],
+   "demi": [
+    0.6009,
+    0.3
+   ],
+   "rot": 0.0,
+   "haut": 0.523,
+   "ombre": "ombres/table_basse.webp",
+   "ombre_demi": [
+    1.1509,
+    0.85
+   ]
+  },
+  {
+   "noeud": "MEUBLE_bout_canape",
+   "nom": "Bout de canapé",
+   "piece": "sejour",
+   "centre": [
+    19.475,
+    -4.675
+   ],
+   "demi": [
+    0.275,
+    0.225
+   ],
+   "rot": 0.0,
+   "haut": 0.546,
+   "ombre": "ombres/bout_canape.webp",
+   "ombre_demi": [
+    0.825,
+    0.775
+   ]
+  },
+  {
+   "noeud": "MEUBLE_tabouret_1",
+   "nom": "Tabouret",
+   "piece": "sejour",
+   "centre": [
+    13.6595,
+    -3.7753
+   ],
+   "demi": [
+    0.1641,
+    0.1641
+   ],
+   "rot": 0.0,
+   "haut": 0.644,
+   "ombre": "ombres/tabouret_1.webp",
+   "ombre_demi": [
+    0.7141,
+    0.7141
+   ]
+  },
+  {
+   "noeud": "MEUBLE_tabouret_2",
+   "nom": "Tabouret",
+   "piece": "sejour",
+   "centre": [
+    14.0298,
+    -3.7745
+   ],
+   "demi": [
+    0.1642,
+    0.1642
+   ],
+   "rot": 0.0,
+   "haut": 0.644,
+   "ombre": "ombres/tabouret_2.webp",
+   "ombre_demi": [
+    0.7142,
+    0.7142
+   ]
+  }
+ ],
+ "couleurs": [
+  {
+   "noeuds": [
+    "COULEUR_canape"
+   ],
+   "nom": "Canapé",
+   "choix": [
+    {
+     "nom": "Écru",
+     "rgb": [
+      0.7914,
+      0.7526,
+      0.6603
+     ]
+    },
+    {
+     "nom": "Sable",
+     "rgb": [
+      0.52,
+      0.385,
+      0.235
+     ]
+    },
+    {
+     "nom": "Terre cuite",
+     "rgb": [
+      0.42,
+      0.135,
+      0.065
+     ]
+    },
+    {
+     "nom": "Bleu nuit",
+     "rgb": [
+      0.03,
+      0.052,
+      0.115
+     ]
+    }
+   ]
+  },
+  {
+   "noeuds": [
+    "COULEUR_mur"
+   ],
+   "nom": "Mur",
+   "choix": [
+    {
+     "nom": "Sable",
+     "rgb": [
+      0.7543,
+      0.6327,
+      0.4703
+     ]
+    },
+    {
+     "nom": "Blanc chaud",
+     "rgb": [
+      0.8,
+      0.755,
+      0.67
+     ]
+    },
+    {
+     "nom": "Argile",
+     "rgb": [
+      0.5,
+      0.235,
+      0.135
+     ]
+    },
+    {
+     "nom": "Bleu nuit",
+     "rgb": [
+      0.04,
+      0.064,
+      0.125
+     ]
+    }
+   ]
+  },
+  {
+   "noeuds": [
+    "RIDEAU_sejour_est",
+    "RIDEAU_sejour_ouest",
+    "RIDEAU_chambre"
+   ],
+   "nom": "Rideaux",
+   "choix": [
+    {
+     "nom": "Lin",
+     "rgb": [
+      0.7137,
+      0.5986,
+      0.4432
+     ]
+    },
+    {
+     "nom": "Blanc",
+     "rgb": [
+      0.8,
+      0.77,
+      0.7
+     ]
+    },
+    {
+     "nom": "Terre cuite",
+     "rgb": [
+      0.46,
+      0.165,
+      0.085
+     ]
+    },
+    {
+     "nom": "Bleu nuit",
+     "rgb": [
+      0.036,
+      0.06,
+      0.125
+     ]
+    }
+   ]
+  }
+ ],
+ "reflets": {
+  "sols": [
+   "SOL_sejour",
+   "SOL_chambre",
+   "SOL_bains"
+  ],
+  "miroirs": [
+   "MIROIR_bains",
+   "MIROIR_entree",
+   "MIROIR_chambre"
+  ],
+  "vitres": [
+   "VITRE_baie",
+   "VITRE_baie_porte",
+   "VITRE_est",
+   "VITRE_chambre_est",
+   "VITRE_chambre_nord",
+   "VITRE_bains_nord"
+  ]
+ },
+ "dehors": {
+  "jour": "dehors/jour.webp",
+  "nuit": "dehors/nuit.webp",
+  "oeil": [
+   15.6,
+   7.735,
+   -1.2
+  ],
+  "filtre": 0.55,
+  "max": {
+   "jour": 1.5185,
+   "nuit": 0.35
+  }
+ },
+ "lut": {
+  "fichier": "lut/agx.png",
+  "taille": 48,
+  "log2_min": -10,
+  "log2_max": 6.5
+ }
+}

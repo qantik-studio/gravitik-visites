@@ -24,7 +24,7 @@ function note(texte, relance) {
 const echec = e => { note("La vue 3D n'a pas pu se charger. Touchez l'image pour réessayer", true); throw e }
 const lire = (u, forme) => fetch(u).then(r => { if (!r.ok) throw Error(u + ' : ' + r.status); return r[forme]() })
 
-const S = await lire('scene_962de494.json', 'json').catch(echec)
+const S = await lire('scene_256e3e66.json', 'json').catch(echec)
 let renderer
 try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: true, powerPreference: 'high-performance' }) }
 catch (e) { note('Cet appareil ne peut pas afficher la vue 3D'); throw e }
@@ -172,8 +172,10 @@ function longs(g) {
 // ne tiendrait mieux que si la caméra pivotait sur place : ici elle tourne toujours autour du bien.
 const spark = new SparkRenderer({ renderer, onDirty: marque, sortRadial: Q.get('radial') === '1', accumExtSplats: longs(renderer.getContext()) })
 scene.add(spark)
-// un arbre que la caméra frôle s'efface en douceur : de tout près, ses points ne sont plus que de grandes taches floues devant la maison
-{ const m = spark.material, avant = m.vertexShader; m.vertexShader = avant.replace('+ renderToViewPos;', '+ renderToViewPos;\n    float pres = smoothstep(8., 13., length(viewCenter)); if (pres < .02) { return; } rgba.a *= pres * pres;')
+// un arbre que la caméra frôle s'efface en douceur : de tout près, ses points ne sont plus que de grandes taches floues devant la maison.
+// Ces deux distances se resserrent pendant le vol vers la terrasse (entree.js), pour que la façade reste là.
+const proche = new THREE.Vector2(8, 13)
+{ const m = spark.material, avant = m.vertexShader; m.uniforms.proche = { value: proche }; m.vertexShader = avant.replace('void main()', 'uniform vec2 proche;\nvoid main()').replace('+ renderToViewPos;', '+ renderToViewPos;\n    float pres = smoothstep(proche.x, proche.y, length(viewCenter)); if (pres < .02) { return; } rgba.a *= pres * pres;')
   if (m.vertexShader === avant) console.warn('effacement de près absent') ; m.needsUpdate = true }
 const autre = /^[\w-]+\.spz$/.exec(Q.get('splat') ?? '')   // essais : ?splat=mini.spz, un fichier du même dossier et rien d'autre
 // Téléphone : un fichier plus léger, fait pour la taille de son écran. Moins de points à télécharger, à trier et à dessiner.
@@ -217,6 +219,7 @@ function taille() {
 }
 addEventListener('resize', taille); taille()
 
+let mene = false, dort = false      // mene : pendant le vol vers l'appartement, c'est lui qui place la caméra et demande chaque image ; dort : le visiteur est dedans, le tour ne dessine plus
 let soiree = null, complet = false, pret = false, perdu = false, dessinee = false, avant = performance.now()
 // L'ordre des points ne dépend que de la direction du regard ; la place ne compte que pour ceux passés derrière la caméra ou revenus devant.
 const triD = new THREE.Vector3(), triP = new THREE.Vector3(Infinity, 0, 0), regard = new THREE.Vector3(); let triT = 0
@@ -227,15 +230,14 @@ function trier(t, arret) {
   if (a < .02 && d < .01 || !arret && (t - triT < TRI_MS || a < TRI_DEG && d < 2)) return
   triT = t; triD.copy(regard); triP.copy(camera.position); spark.update({ scene, camera }).catch(e => console.warn('tri', e))
 }
-function boucle(t) {
-  if (perdu) return
-  requestAnimationFrame(boucle)
+function boucle(t) { if (perdu || dort || mene) return; requestAnimationFrame(boucle); dessiner(t) }
+function dessiner(t) {
   const dt = t - avant; avant = t
   if (!fige && (pret || !dessinee) && res.image(dt, dessinee)) taille()   // avant le dessin : redimensionner vide le canevas, qui clignoterait
   // de près, la caméra reste plus haut : la limite suit la distance en douceur, l'amorti du geste continue par-dessus
   bas += (deg(hauteurMin(ctl.getDistance(), S.hauteur_min)) - bas) * (1 - Math.exp(-Math.min(dt, 100) / 150))
   ctl.maxPolarAngle = Math.PI / 2 - bas
-  const bouge = ctl.update()
+  const bouge = mene || ctl.update()
   if (bouge) { mouvement = t; if (fige) { fige = false; taille() } }
   else if (pret && !fige && res.dpr < res.max && t - mouvement > 250) { fige = true; taille() }
   if (soiree && pret && soiree.image(dt)) { mouvement = t; if (fige) { fige = false; taille() } }
@@ -262,8 +264,8 @@ function relancer() {
   try { recent = Date.now() - (sessionStorage.getItem('relance') ?? 0) < 3e5; sessionStorage.setItem('relance', Date.now()) } catch {}
   if (recent) note("La vue 3D s'est arrêtée. Touchez l'image pour la relancer", true); else location.reload()
 }
-cv.addEventListener('webglcontextlost', e => { e.preventDefault(); perdu = true; ctl.enabled = false; attente.classList.remove('cache'); aide.classList.add('cache'); setTimeout(relancer, 4000) })
-cv.addEventListener('webglcontextrestored', relancer)   // certains téléphones ne rendent jamais le contexte : d'où le délai ci-dessus
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); perdu = true; if (dort) return; ctl.enabled = false; attente.classList.remove('cache'); aide.classList.add('cache'); setTimeout(relancer, 4000) })
+cv.addEventListener('webglcontextrestored', () => { if (!dort) relancer() })   // certains téléphones ne rendent jamais le contexte : d'où le délai ci-dessus
 
 // Jour et nuit : le bouton n'apparaît que si la page a sa version de nuit
 const bn = document.getElementById('nuit')
@@ -275,5 +277,20 @@ if (S.nuit && bn) import('./nuit_fbab7270.js').then(({ nuit }) => {
     bn.disabled = false; bn.classList.remove('attend') })
   if (Q.get('nuit') === '1') { const v = setInterval(() => { if (pret) { clearInterval(v); bn.click() } }, 100) }
 }).catch(e => console.warn('nuit', e))
+
+// Visiter l'appartement : un vol jusqu'au séjour, sans changer de page. Si quelque chose manque, le lien ouvre la visite à part.
+const lien = document.getElementById('entrer')
+if (lien.dataset.vol) {
+  const tour = { THREE, camera, ctl, cv, proche, marque, telephone, mener(oui) { if (mene === oui) return; mene = oui; avant = performance.now(); if (fige) { fige = false; taille() } if (!oui && !dort) requestAnimationFrame(boucle) }, image() { if (!perdu && !dort) dessiner(performance.now()) }, dormir() { dort = true }, reveiller() { if (!dort) return; dort = false; avant = performance.now(); marque(); if (!mene) requestAnimationFrame(boucle) }, nuit: () => !!soiree?.but,
+    perdu: () => perdu || renderer.getContext().isContextLost(),
+    liberer() { scene.remove(splat); splat.dispose?.(); renderer.dispose(); renderer.forceContextLoss() } }
+  const base = new URL(lien.dataset.vol, location.href).href; let porte = null
+  const preparer = () => porte ??= import('./entree_254af4d5.js').then(m => window.__vue.entree = m.entree(tour, { base, toile: document.getElementById('dedans'), film: Q.get('film') === '0' ? null : S.film, toileFilm: document.getElementById('film'), surProgres: f => { charge.style.opacity = f < 1 ? 1 : 0; charge.style.width = 100 * f + '%' } }))
+  lien.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey || !pret) return; e.preventDefault(); clearTimeout(minuterie); aide.classList.add('cache'); preparer().then(p => p.entrer()).catch(e => { console.warn('vol', e); location.href = lien.href }) })
+  lien.addEventListener('pointerenter', () => { if (pret) preparer().then(p => p.prechauffer()) }, { once: true })
+  // ordinateur : dès que le visiteur ne touche plus à rien, l'appartement se prépare sans bruit, derrière
+  // téléphone : seuls les fichiers arrivent d'avance, rien n'est monté tant que l'on n'entre pas
+  if (!navigator.connection?.saveData) { const v = setInterval(() => { if (pret && !mene && performance.now() - mouvement > (telephone ? 2500 : 900)) { clearInterval(v); preparer().then(p => telephone ? p.prechauffer() : p.preparer()).catch(e => console.warn('appartement', e)) } }, 700) }
+}
 
 window.__vue = { get soiree() { return soiree }, renderer, spark, splat, camera, ctl, scene, res, get pret() { return pret } }

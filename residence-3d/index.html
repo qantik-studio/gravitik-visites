@@ -17,6 +17,7 @@
   /* Cachée jusqu'à la première image complète (splat.js) : le décor arrive avant le nuage de points, la maison serait un trou noir */
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; display: block; visibility: hidden; transform-origin: 0 100%; outline: none }
   canvas:active { cursor: grabbing }
+  #film { pointer-events: none }
   /* Image d'ouverture, posée sur la vue 3D : elle a le champ le plus large de la caméra de départ, « cover » la recadre comme elle (reglages.js) */
   #attente { position: fixed; inset: 0; pointer-events: none }
   #attente img { width: 100%; height: 100%; object-fit: cover; display: block }
@@ -55,10 +56,11 @@
 <body>
 <canvas id="vue" tabindex="0" aria-label="Résidence en 3D, glisser pour tourner autour"></canvas>
 <canvas id="dedans" tabindex="-1" role="application" aria-label="Visite libre de l’appartement. Flèches pour avancer et tourner, Entrée pour agir sur l’objet devant vous, Tab pour les boutons."></canvas>
+<canvas id="film" aria-hidden="true"></canvas>
 <picture id="attente"><source media="(orientation: portrait)" srcset="attente_portrait_b1f9d0fb.jpg"><img src="attente_f5fd7a86.jpg" alt="" fetchpriority="high"></picture>
 <div id="voile"></div>
 <div id="bas"><h1>Résidence</h1><p id="aide" class="cache" role="status">Glissez pour tourner</p></div>
-<div id="actions"><a id="entrer" class="bouton" href="/gravitik-visites/residence-3d/visite-2/" data-vol="visite-2/">Visiter l’appartement</a><button id="nuit" class="bouton second" type="button" hidden>Voir de nuit</button></div>
+<div id="actions"><a id="entrer" class="bouton" href="/gravitik-visites/residence-3d/visite-3/" data-vol="visite-3/">Visiter l’appartement</a><button id="nuit" class="bouton second" type="button" hidden>Voir de nuit</button></div>
 <div id="charge"></div>
 <script>
   // navigateur trop ancien pour la vue 3D, ou code de la vue qui n'arrive pas : l'image reste, avec une phrase
@@ -70,6 +72,6 @@
     addEventListener('pointerup', function () { location.reload() }, { once: true }) }
   if (ancien) sansVue('Cet appareil ne peut pas afficher la vue 3D')
 </script>
-<script type="module" src="splat_358b274d.js" onerror="incomplet()"></script>
+<script type="module" src="splat_66a38a90.js" onerror="incomplet()"></script>
 </body>
 </html>

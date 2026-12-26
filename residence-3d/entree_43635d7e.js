@@ -6,9 +6,9 @@
 // tour : ce que splat.js prête { camera, ctl, cv, proche, marque, mener(oui), image(), dormir(), reveiller(), nuit(), perdu() } ; base : dossier de l'appartement ;
 // film : { ips, reste: [mètres restants jusqu'au séjour à chaque image], debout: {aller, retour}, couche: {aller, retour} }, toileFilm : la toile où il se dessine.
 const ecart = a => a - TOUR * Math.round(a / TOUR), borne = (v, a, b) => Math.min(b, Math.max(a, v)), doux = (a, b, v) => { const t = borne((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }, mix = (a, b, t) => a + (b - a) * t, TOUR = 2 * Math.PI
-const CENTRE = [10, -3.5], SEUIL = [16.56, 9.6, 17]                        // milieu de la maison ; point où l'on ralentit si l'appartement n'est pas prêt
+const CENTRE = [10, -3.5], SEUIL = [16.56, 10.1, 20]                      // milieu de la maison ; le point où tous les trajets se rejoignent, face à la terrasse : à moins de 16,3 m, la courbe est la même pour tous, et le film peut la suivre
 // [x, y, z, cap, regard vers le haut ou le bas, part du champ de l'appartement]
-const DEDANS = [[16.56, 8.5, 10, 0, -.07, .1], [16.56, 7.95, 4.6, 0, -.05, .5], [16.56, 7.74, 1, 0, -.05, .9], [16.6, 7.735, -1.4, .02, -.06, 1], [16.75, 7.735, -2.75, .2, -.08, 1], [17.6, 7.735, -3.25, .75, -.1, 1], [18.6, 7.735, -3.3, 1.17, -.1, 1]]
+const DEDANS = [[16.56, 9.6, 17, 0, -.1096, 0], [16.56, 8.5, 10, 0, -.07, .1], [16.56, 7.95, 4.6, 0, -.05, .5], [16.56, 7.74, 1, 0, -.05, .9], [16.6, 7.735, -1.4, .02, -.06, 1], [16.75, 7.735, -2.75, .2, -.08, 1], [17.6, 7.735, -3.25, .75, -.1, 1], [18.6, 7.735, -3.3, 1.17, -.1, 1]]
 
 // courbe douce passant près des points (B-spline cubique), les deux bouts exacts, avec sa longueur
 export function courbe(points) {
@@ -31,12 +31,14 @@ export function trajet(de, cible) {
   }
   const tours = TOUR * Math.round(avant / TOUR), c = courbe([...pts, ...DEDANS.map(p => [p[0], p[1], p[2], p[3] + tours, p[4], p[5]])])
   let seuil = c.L; for (let i = 400; i >= 0; i--) if (c.a(c.L * i / 400)[5] > .02) seuil = c.L * i / 400
-  let large = c.L; while (large > 0 && c.a(large)[2] < 12) large -= .05      // dès 12 m de la terrasse, on a déjà le champ de vision de l'appartement
-  return { ...c, seuil, large, vitesse: allure(c, p => p[5] <= 0 ? 26 : mix(13, 2.5, doux(11, -1.5, p[2])), 2.4) }
+  let large = c.L; while (large > 0 && c.a(large)[2] < 17) large -= .05      // dès 17 m de la terrasse, on a déjà le champ de vision de l'appartement
+  return { ...c, seuil, large, vitesse: allure(c, p => p[5] <= 0 ? 40 : mix(13, 2.5, doux(11, -1.5, p[2])), 2.4, .02, 0, 18) }
 }
+// Le visiteur attend un départ immédiat et un trajet court : on vole deux fois plus vite que les poses du film (le film garde une image sur deux), sans dépasser au loin 40 m/s, ou plus s'il faut contourner la maison : de partout, on est dedans en quatre secondes environ ; on se pose un peu plus doucement.
+const FONDU = 18, ELAN = 2, POSE = 1.5, pointe = L => borne(40 * (L / 50) ** .8, 40, 78)
 // vitesse permise en chaque point d'une courbe : au plus vmax(p), et l'on freine toujours assez tôt ; fin : freinage des derniers pas, en m/s²
-function allure(c, vmax, fin, arrivee = .02, virage = 0) {      // virage : vitesse de rotation à ne pas dépasser, en radians par seconde
-  const N = 400, V = Array.from({ length: N + 1 }, (_, i) => vmax(c.a(c.L * i / N))), pas = c.L / N; if (virage) for (let i = 0; i < N; i++) { const a = c.a(pas * i), b = c.a(pas * (i + 1)); V[i] = Math.min(V[i], virage * pas / Math.max(1e-6, Math.abs(b[3] - a[3]))) } V[N] = arrivee; for (let i = N - 1; i >= 0; i--) V[i] = Math.min(V[i], Math.sqrt(V[i + 1] ** 2 + 2 * (V[i + 1] > 3 ? 11 : fin) * pas))
+function allure(c, vmax, fin, arrivee = .02, virage = 0, frein = 11) {      // frein : freinage au loin, en m/s² ; virage : vitesse de rotation à ne pas dépasser, en radians par seconde
+  const N = 400, V = Array.from({ length: N + 1 }, (_, i) => vmax(c.a(c.L * i / N))), pas = c.L / N; if (virage) for (let i = 0; i < N; i++) { const a = c.a(pas * i), b = c.a(pas * (i + 1)); V[i] = Math.min(V[i], virage * pas / Math.max(1e-6, Math.abs(b[3] - a[3]))) } V[N] = arrivee; for (let i = N - 1; i >= 0; i--) V[i] = Math.min(V[i], Math.sqrt(V[i + 1] ** 2 + 2 * (V[i + 1] > 3 ? frein : fin) * pas))
   return s => { const k = borne(s / pas, 0, N - 1e-6), i = Math.floor(k); return mix(V[i], V[i + 1], k - i) }
 }
 
@@ -71,7 +73,7 @@ export function entree(tour, { base, toile, corps = document.body, surProgres, f
   const prechauffer = () => chauffe ??= (async () => {
     const P = await (await fetch(new URL('plan.json', base))).json(), petit = u => tour.telephone ? u.replace(/([^/]+)$/, 'petit/$1') : u
     const L = [tour.telephone ? 'c02_leger.glb' : 'c02.glb', P.lut.fichier, petit(P.dehors.jour), P.dehors.relief?.fichier, P.collision.fichier, ...P.lumieres.filter(l => l.genre === 'jour').flatMap(l => Object.values(l.cartes ?? {}).map(c => petit(c.f)))].filter(Boolean)
-    await import(FICHE); for (const u of L) await fetch(new URL(u, base)).then(r => r.arrayBuffer()); await cine?.charger('aller')
+    await Promise.all([import(FICHE), ...L.map(u => fetch(new URL(u, base)).then(r => r.arrayBuffer()))]); cine?.charger('aller')
   })().catch(e => console.warn('préchauffe', e))
   // l'appartement ouvert, caméra posée devant la terrasse, encore invisible. Sur ordinateur, c'est fait d'avance, quand rien ne bouge : le vol part alors sans aucun à-coup
   const ouvrir = progres => attend ??= (async () => {
@@ -79,7 +81,7 @@ export function entree(tour, { base, toile, corps = document.body, surProgres, f
     const v = await m.ouvrir({ toile, base, niveau: 2, heure: tour.nuit() ? 2 : 0, surSortie: sortir, surProgres: progres, vol: true }); v.R.percer(1); window.__visite = v; poser(v.R.camera, [16.56, 7.9, 4, 0, -.05], champDedans()); v.R.piece(lieu = 'terrasse'); v.R.tout?.(); v.guider(() => {}); toile.style.visibility = 'hidden'; await souffler(50); pret = true; return v
   })().catch(e => { attend = null; throw e })
   // monter l'appartement occupe le processeur. S'il n'est pas prêt, le tour s'arrête de dessiner et son image s'approche doucement toute seule (c'est l'écran qui l'agrandit, sans saccade) ; le vol reprend cette loupe là où elle en est
-  const approcher = () => { tour.dormir(); cv.style.transition = 'none'; const m = cv.style.transform; approcher.avant = m; cv.style.transformOrigin = '0 100%'; const w = innerWidth, h = innerHeight, q = new DOMMatrix(getComputedStyle(cv).transform), g = 1.22; void cv.offsetWidth; cv.style.transition = 'transform 5s cubic-bezier(.3, .1, .5, 1)'; cv.style.transform = `matrix(${q.a * g}, 0, 0, ${q.d * g}, ${-w * (g - 1) / 2}, ${h * (g - 1) / 2})`; approcher.q = q.a }
+  const approcher = () => { tour.dormir(); cv.style.transition = 'none'; const m = cv.style.transform; approcher.avant = m; cv.style.transformOrigin = '0 100%'; const w = innerWidth, h = innerHeight, q = new DOMMatrix(getComputedStyle(cv).transform), g = 1.6; void cv.offsetWidth; cv.style.transition = 'transform 4s cubic-bezier(.12, .42, .4, 1)'; cv.style.transform = `matrix(${q.a * g}, 0, 0, ${q.d * g}, ${-w * (g - 1) / 2}, ${h * (g - 1) / 2})`; approcher.q = q.a }
   const reprendre = () => { loupe = new DOMMatrix(getComputedStyle(cv).transform).a / approcher.q || 1; cv.style.transition = 'none'; cv.style.transformOrigin = ''; cv.style.transform = approcher.avant; camera.zoom = loupe; camera.updateProjectionMatrix() }
   function poser(cam, [x, y, z, cap, haut], fov) { cam.position.set(x, y, z); cam.rotation.set(haut, cap, 0, 'YXZ'); if (Math.abs(cam.fov - fov) > 1e-3) { cam.fov = fov; cam.updateProjectionMatrix() } cam.updateMatrixWorld() }
   // place des deux caméras. part : 0 au départ, 1 à moins de 12 m de la terrasse ; direct : l'appartement se fond dans le tour (sans film)
@@ -89,14 +91,14 @@ export function entree(tour, { base, toile, corps = document.body, surProgres, f
     const ici = z < -1 && part >= 1 ? 'sejour' : 'terrasse', k = part < 1 ? 0 : doux(.3, -1.4, z); if (retour && z < -2.75) { lieu = ''; visite.R.piece(visite.R.plan.pieces[visite.R.pieceDe(visite.R.camera.position)].id) } else if (ici !== lieu) visite.R.piece(lieu = ici)      // l'œil s'habitue à la lumière du séjour avant d'y entrer
     toile.style.opacity = part < 1 ? 0 : doux(11, 6, z); visite.R.percer(1 - k); return k >= 1
   }
-  // un vol le long de C { L, a(s), part(s), vitesse(s) }, d'un seul trait. sens : le film à passer ; places : l'endroit de C où se trouve chacune de ses images
-  function voler(C, sens, places, retour) {
+  // un vol le long de C { L, a(s), part(s), vitesse(s) }, d'un seul trait ; v0 : l'élan déjà pris. sens : le film à passer ; places : l'endroit de C où se trouve chacune de ses images
+  function voler(C, sens, places, retour, v0 = 0) {
     return new Promise(arriver => {
-      let s = 0, v = 0, f = null, decal = null, voile = 0, etat = places && cine?.pret(sens) ? 'attend' : 'direct', dort = false; const n = places?.length, avecFilm = etat === 'attend', T0 = performance.now()
+      let s = 0, v = v0, f = null, decal = null, voile = 0, etat = places && cine?.pret(sens) ? 'attend' : 'direct', dort = false; const n = places?.length, avecFilm = etat === 'attend', T0 = performance.now()
       const cacher = x => { if (x !== dort) { dort = x; x ? tour.dormir() : tour.reveiller() } }, dedans = () => { visite.R.percer(0); visite.R.piece(lieu = 'sejour'); toile.style.opacity = 1 }
       if (retour) dort = true
       visite.guider(dt => {
-        dt = Math.min(dt, .05); const vm = calme ? 1e6 : C.vitesse(s); v = calme ? 1e6 : v + borne(vm - v, -30 * dt, 14 * dt); let sv = Math.min(C.L, s + Math.max(v, .02) * dt)
+        dt = Math.min(dt, .05); const vm = calme ? 1e6 : C.vitesse(s); v = calme ? 1e6 : v + borne(vm - v, -160 * dt, 80 * dt); let sv = Math.min(C.L, s + Math.max(v, .02) * dt)
         if (etat === 'attend' && sv >= places[0] - v * .07) { f = cine.lancer(sens); etat = f ? 'film' : 'direct' }
         if (etat === 'film') {
           const tard = performance.now() - f.vu
@@ -104,7 +106,7 @@ export function entree(tour, { base, toile, corps = document.body, surProgres, f
           else if (f.k >= 0) {
             const sf = places[f.k]; if (decal === null) decal = sv - sf; else decal -= Math.sign(decal) * Math.min(Math.abs(decal), .35 * Math.max(v, 1) * dt); sv = Math.max(s, sf + decal); if (Math.abs(decal) < 1e-3) { decal = 0; sv = sf }
             const i = borne(f.k, 1, n - 2); v = (places[i + 1] - places[i - 1]) / 2 * cine.ips                  // en sortant du film, la caméra garde sa vitesse
-            if (f.k >= n - 1) { etat = 'direct'; voile = 0; f.arreter() } else if (f.k > n - 17) voile = Math.min(voile, 1 - doux(n - 17, n - 2, f.k)); else if (!decal) voile = Math.min(1, voile + dt / .2)
+            if (f.k >= n - 1) { etat = 'direct'; voile = 0; f.arreter() } else if (f.k > n - FONDU) voile = Math.min(voile, 1 - doux(n - FONDU, n - 2, f.k)); else if (!decal) voile = Math.min(1, voile + dt / .15)
           }
         }
         if (etat === 'panne') { voile = Math.max(0, voile - dt / .15); if (!voile) { f.arreter(); etat = 'direct' } }
@@ -124,9 +126,9 @@ export function entree(tour, { base, toile, corps = document.body, surProgres, f
 
   async function entrer() {
     if (enCours) return; enCours = true; ctl.enabled = false; corps.classList.add('vol'); depart = { p: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov }
-    const T = depart.T = trajet(camera.position, ctl.target); T.part = s => doux(0, T.large, s); loupe = 1; if (!tour.nuit()) cine?.amorcer('aller'); if (!pret) approcher()
-    try { visite = await ouvrir(surProgres); if (cv.style.transition) reprendre(); tour.mener(true); tour.reveiller(); tour.image(); toile.style.opacity = 0; toile.style.visibility = 'visible' } catch (e) { cv.style.transition = cv.style.transform = ''; tour.mener(false); tour.reveiller(); throw e }
-    const p = await voler(T, 'aller', tour.nuit() ? null : cine?.reste.map(r => T.L - r), false); loupe = 1; tour.dormir(); visite.R.percer(0); toile.style.opacity = 1
+    const T = depart.T = trajet(camera.position, ctl.target); T.part = s => doux(0, T.large, s); loupe = 1; let elan = 0; const lente = T.vitesse, pose = T.L - (cine?.reste.at(-1) ?? 3); T.vitesse = s => Math.min(pointe(T.L), lente(s) * mix(ELAN, POSE, doux(pose, T.L, s))); globalThis.__pressee?.(); if (!tour.nuit()) cine?.amorcer('aller'); if (!pret) approcher()
+    try { visite = await ouvrir(surProgres); if (cv.style.transition) { reprendre(); elan = 9 } tour.mener(true); tour.reveiller(); tour.image(); toile.style.opacity = 0; toile.style.visibility = 'visible' } catch (e) { cv.style.transition = cv.style.transform = ''; tour.mener(false); tour.reveiller(); throw e }
+    const p = await voler(T, 'aller', tour.nuit() ? null : cine?.reste.map(r => T.L - r), false, elan); loupe = 1; tour.dormir(); visite.R.percer(0); toile.style.opacity = 1
     visite.guider(null); Object.assign(visite.marche.moi, { x: p[0], z: p[2], cap: p[3], capVu: p[3], penche: p[4], pencheVu: p[4], vx: 0, vz: 0, vCap: 0, vPenche: 0 }); visite.marche.placer()
     corps.classList.remove('vol'); corps.classList.add('dedans'); enCours = false; if (navigator.deviceMemory < 4) tour.liberer(); visite.bienvenue(); toile.focus({ preventScroll: true }); history.pushState({ dedans: 1 }, ''); setTimeout(() => cine?.charger('retour'), 1500)
   }
@@ -141,7 +143,7 @@ export function entree(tour, { base, toile, corps = document.body, surProgres, f
     const cap = moi.capVu + ecart(J[3] - moi.capVu), l = [0]; for (let i = 1; i < P.length; i++) l.push(l[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const long = l.at(-1), pts = [[moi.x, J[1], moi.z, moi.capVu, moi.pencheVu, 1]]
     for (let k = 1, n = Math.max(1, Math.round(long / .55)); k < n; k++) { const q = long * k / n, i = l.findIndex(x => x >= q), u = (q - l[i - 1]) / (l[i] - l[i - 1] || 1), e = doux(0, 1, k / n); pts.push([mix(P[i - 1][0], P[i][0], u), J[1], mix(P[i - 1][1], P[i][1], u), mix(moi.capVu, cap, e), mix(moi.pencheVu, J[4], e), 1]) }
     const tours = cap - J[3]; if (par === I) for (const d of [.8, .4]) { const p = T.a(Math.min(T.L, s1 + d)); p[3] = cap + ecart(p[3] - J[3]) * .5; pts.push(p) } const fin = J.slice(); fin[3] = cap; pts.push(fin)
-    const c = courbe(pts), va = allure(c, () => 3.2, 4, 2.6, 2.3), vb = allure({ L: s1, a: s => T.a(s1 - s) }, p => p[5] <= 0 ? 26 : mix(14, 3, doux(11, -1.5, p[2])), 9)
+    const c = courbe(pts), va = allure(c, () => 5, 12, 5, 3), vb = allure({ L: s1, a: s => T.a(s1 - s) }, p => p[5] <= 0 ? pointe(T.L) : ELAN * mix(14, 3, doux(11, -1.5, p[2])), 20, .02, 0, 24)
     const C = { L: c.L + s1, a: s => { if (s < c.L) return c.a(s); const p = T.a(s1 - (s - c.L)); p[3] += tours; return p }, part: s => s < c.L ? 1 : doux(0, T.large, s1 - (s - c.L)), vitesse: s => s < c.L ? va(s) : vb(s - c.L) }
     await voler(C, 'retour', avecFilm ? cine.reste.map(r => C.L - (T.L - r)).reverse() : null, true); visite.guider(() => {}); toile.style.visibility = 'hidden'; camera.position.copy(depart.p); camera.quaternion.copy(depart.q); camera.fov = depart.fov; camera.updateProjectionMatrix(); tour.proche.set(8, 13); tour.mener(false); ctl.enabled = true; corps.classList.remove('vol'); enCours = false; tour.marque()
   }

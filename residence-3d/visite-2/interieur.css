@@ -1,0 +1,69 @@
+/* Interface de la visite de l'appartement : deux boutons, une étiquette près de l'objet, un nuancier. Rien d'autre. */
+@font-face { font-family: Archivo; src: url(../fonts/archivo-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Geist; src: url(../fonts/geist-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+.int-toile { touch-action: none; cursor: grab; outline: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.int-toile:active { cursor: grabbing; } .int-clavier .int-toile:focus-visible { outline: 3px solid #fff8f3; outline-offset: -3px; }
+.int { --encre: #060a14; --bordeaux: #841d40; --vif: #cc3150; --ivoire: #fff8f3; --verre: rgba(6, 10, 20, .8); --pied: 26px; --bouton: 52px;
+  position: fixed; inset: 0; height: 100dvh; box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  pointer-events: none; overflow: hidden; color: var(--ivoire); font: 400 17px/1.35 Geist, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.int * { box-sizing: border-box; margin: 0; }
+.int button { font: 600 17px/1 Geist, system-ui, sans-serif; color: var(--ivoire); border: 0; background: none; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.int [hidden] { display: none !important; }
+.int :focus-visible { outline: 3px solid var(--ivoire); outline-offset: 3px; box-shadow: 0 0 0 7px var(--encre); }
+
+/* les deux boutons */
+.int-actions { position: absolute; inset: auto 0 calc(var(--pied) + env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 10px; padding: 0 12px; }
+.int-actions button { height: var(--bouton); min-width: 128px; padding: 0 26px; border-radius: 999px; white-space: nowrap; background: var(--verre); transition: transform .25s cubic-bezier(.2, .8, .2, 1), filter .25s; }
+.int-actions .fort { background: linear-gradient(100deg, var(--bordeaux), var(--vif)); }
+.int-actions button:active { transform: scale(.96); }
+
+/* phrase d'aide */
+.int-voile { position: absolute; inset: auto 0 0; height: min(240px, 46%); background: linear-gradient(to top, rgba(6, 10, 20, .74), rgba(6, 10, 20, .36) 50%, rgba(6, 10, 20, 0)); opacity: 0; transition: opacity .6s; }
+.int-aide { position: absolute; left: 0; right: 0; bottom: calc(var(--pied) + env(safe-area-inset-bottom) + var(--bouton) + 18px); margin: 0 auto; max-width: min(560px, 100% - 40px); text-align: center; text-wrap: balance; font-weight: 500; text-shadow: 0 1px 14px rgba(6, 10, 20, .7); opacity: 0; transition: opacity .5s; }
+.int.aide .int-aide, .int.aide .int-voile, .int.arret .int-aide, .int.arret .int-voile { opacity: 1; }
+
+/* étiquette près de l'objet */
+.int-etiquette, .int-jauge, .int-nuancier { position: absolute; left: 0; top: 0; opacity: 0; visibility: hidden; transition: opacity .18s, visibility 0s .18s; will-change: transform; }
+.int-etiquette.vu:not(.hors), .int-jauge.vu, .int-nuancier.vu { opacity: 1; visibility: visible; transition: opacity .18s; }
+.int-etiquette { display: flex; border-radius: 999px; background: var(--verre); box-shadow: 0 4px 18px rgba(6, 10, 20, .28); }
+.int-etiquette button { height: 44px; padding: 0 18px; font-size: 16px; white-space: nowrap; border-radius: 999px; }
+.int-etiquette button + button { position: relative; padding-left: 17px; color: #ffe0b8; }
+.int-etiquette button + button::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 1px; background: rgba(255, 248, 243, .28); }
+.int-etiquette button:not([hidden]):has(+ button:not([hidden])) { padding-right: 15px; }
+
+/* dose de la lampe */
+.int-jauge { --dose: 1; width: 58px; height: 158px; border-radius: 20px; overflow: hidden; background: var(--verre); box-shadow: 0 6px 24px rgba(6, 10, 20, .34); }
+.int-jauge i { position: absolute; inset: 0; background: linear-gradient(#ffe3b8, #ffb45c); transform: translateY(calc(100% - var(--dose) * 100%)); }
+.int-jauge.neutre i { background: linear-gradient(#fffaf2, #ffe6c9); }
+.int-jauge b { position: absolute; left: 0; right: 0; bottom: 13px; text-align: center; font: 600 15px/1 Geist, system-ui, sans-serif; color: var(--encre); }
+.int-jauge.bas b { color: var(--ivoire); }
+
+/* nuancier : un seul morceau, la couleur choisie prend plus de place */
+.int-nuancier { width: min(268px, 100% - 24px); padding: 15px 14px 13px; border-radius: 20px; background: rgba(6, 10, 20, .88); box-shadow: 0 10px 34px rgba(6, 10, 20, .36); pointer-events: auto; }
+.int-nuancier h2 { font: 600 18px/1.1 Archivo, system-ui, sans-serif; letter-spacing: -.02em; }
+.int-nuancier div { display: flex; height: 60px; margin: 12px 0 10px; border-radius: 13px; }
+.int-nuancier button { flex: 1 1 0; min-width: 44px; height: 100%; padding: 0; transition: flex-grow .3s cubic-bezier(.2, .8, .2, 1); }
+.int-nuancier button:first-child { border-radius: 13px 0 0 13px; } .int-nuancier button:last-child { border-radius: 0 13px 13px 0; }
+.int-nuancier button[aria-pressed="true"] { flex-grow: 1.9; }
+.int-nuancier button:focus-visible { position: relative; z-index: 1; }
+.int-nuancier p { font-size: 15px; line-height: 1.2; }
+
+/* repère de destination et contour du meuble choisi, posés sur le sol */
+.int-sol { position: absolute; inset: 0; width: 100%; height: 100%; }
+.int-sol path { fill: none; stroke: var(--ivoire); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; opacity: 0; }
+.int-sol .ici.plein { fill: rgba(6, 10, 20, .16); }
+.int-sol .contour { transition: opacity .2s; } .int-sol .contour.vu { opacity: .9; }
+
+/* pièces : seulement quand on y arrive au clavier */
+.int-pieces { position: absolute; top: calc(14px + env(safe-area-inset-top)); left: 0; right: 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 0 12px; transform: translateY(-300%); }
+.int-pieces:focus-within { transform: none; }
+.int-pieces button { height: 44px; padding: 0 18px; border-radius: 999px; background: var(--verre); font-size: 16px; }
+.int-dit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.int-fondu { position: fixed; inset: 0; width: 100%; height: 100dvh; pointer-events: none; transition: opacity .32s linear; }
+
+@media (hover: hover) { .int-actions button:hover, .int-pieces button:hover { filter: brightness(1.16); } .int-etiquette button:hover { background: rgba(255, 248, 243, .12); } }
+@media (max-width: 420px) { .int { --pied: 20px; --bouton: 50px; font-size: 16px; } .int-actions { gap: 8px; } .int-actions button { min-width: 0; padding: 0 20px; font-size: 16px; } }
+@media (max-width: 340px) { .int-actions button { padding: 0 14px; font-size: 15px; } }
+@media (max-height: 480px) { .int { --pied: 14px; --bouton: 46px; font-size: 15px; } .int-actions button { padding: 0 20px; font-size: 15px; min-width: 104px; } .int-aide { bottom: calc(var(--pied) + env(safe-area-inset-bottom) + var(--bouton) + 10px); } .int-jauge { height: 158px; } }
+@media (min-width: 1900px) and (min-height: 1000px) { .int { --pied: 36px; --bouton: 58px; font-size: 20px; } .int-actions button { font-size: 19px; padding: 0 32px; } .int-etiquette button { height: 48px; font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { .int *, .int { transition-duration: .01ms !important; } .int-fondu { transition-duration: .32s !important; } }

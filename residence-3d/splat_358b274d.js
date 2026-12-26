@@ -24,7 +24,7 @@ function note(texte, relance) {
 const echec = e => { note("La vue 3D n'a pas pu se charger. Touchez l'image pour réessayer", true); throw e }
 const lire = (u, forme) => fetch(u).then(r => { if (!r.ok) throw Error(u + ' : ' + r.status); return r[forme]() })
 
-const S = await lire('scene_a23dce88.json', 'json').catch(echec)
+const S = await lire('scene_ae660413.json', 'json').catch(echec)
 let renderer
 try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: true, powerPreference: 'high-performance' }) }
 catch (e) { note('Cet appareil ne peut pas afficher la vue 3D'); throw e }
@@ -110,12 +110,12 @@ async function reliefMaillage(o) {
   const pR = [], cR = [], iR = []
   for (const r of o.ourlets) for (let k = 0; k < r.u.length; k++) {
     const a = (r.u[k] - .5) * 2 * Math.PI, x = E[0] + r.d[k] * Math.cos(a), z = E[2] + r.d[k] * Math.sin(a), n = pR.length / 3
-    for (const h of [-3, 16]) { pR.push(x, r.h[k] + h, z); cR.push(r.canal === 0 ? 1 : 0, r.canal === 1 ? 1 : 0, r.canal === 2 ? 1 : 0) }
+    for (const h of [-3, 16]) { pR.push(x, r.h[k] + h, z); cR.push(...[0, 1, 2].map(c => r.canal % 3 === c ? 1 : 0), r.canal < 3 ? .5 : 0) }
     if (k) iR.push(n - 2, n, n - 1, n - 1, n, n + 1)
   }
-  const gR = new THREE.BufferGeometry(); gR.setAttribute('position', new THREE.Float32BufferAttribute(pR, 3)); gR.setAttribute('canal', new THREE.Float32BufferAttribute(cR, 3)); gR.setIndex(iR)
-  arbres(gR, 'cretes', { ...uB, tR: { value: tR } }, 'attribute vec3 canal; varying vec3 vC; ' + SOMMETS.replace('void main(){', 'void main(){ vC = canal;'),
-    'uniform sampler2D tR; varying vec3 vP, vC; void main(){ vec4 c = colline(vP); c.a *= smoothstep(.25, .75, dot(texture2D(tR, angles(vP)).rgb, vC));')
+  const gR = new THREE.BufferGeometry(); gR.setAttribute('position', new THREE.Float32BufferAttribute(pR, 3)); gR.setAttribute('canal', new THREE.Float32BufferAttribute(cR, 4)); gR.setIndex(iR)
+  arbres(gR, 'cretes', { ...uB, tR: { value: tR } }, 'attribute vec4 canal; varying vec4 vC; ' + SOMMETS.replace('void main(){', 'void main(){ vC = canal;'),
+    'uniform sampler2D tR; varying vec3 vP; varying vec4 vC; void main(){ vec4 c = colline(vP); vec2 a = angles(vP); a.y = clamp(a.y, .002, .998) * .5 + vC.w; c.a *= smoothstep(.25, .75, dot(texture2D(tR, a).rgb, vC.rgb));')
   // la mer : un disque plat à sa vraie hauteur, jusqu'à l'horizon, toujours derrière les collines
   const eau = new THREE.Mesh(new THREE.RingGeometry(40, 60000, 96, 24).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: uB, vertexShader: SOMMETS, depthTest: false, depthWrite: false,
     fragmentShader: BANDE + `varying vec3 vP;
@@ -172,6 +172,11 @@ function longs(g) {
 // ne tiendrait mieux que si la caméra pivotait sur place : ici elle tourne toujours autour du bien.
 const spark = new SparkRenderer({ renderer, onDirty: marque, sortRadial: Q.get('radial') === '1', accumExtSplats: longs(renderer.getContext()) })
 scene.add(spark)
+// un arbre que la caméra frôle s'efface en douceur : de tout près, ses points ne sont plus que de grandes taches floues devant la maison.
+// Ces deux distances se resserrent pendant le vol vers la terrasse (entree.js), pour que la façade reste là.
+const proche = new THREE.Vector2(8, 13)
+{ const m = spark.material, avant = m.vertexShader; m.uniforms.proche = { value: proche }; m.vertexShader = avant.replace('void main()', 'uniform vec2 proche;\nvoid main()').replace('+ renderToViewPos;', '+ renderToViewPos;\n    float pres = smoothstep(proche.x, proche.y, length(viewCenter)); if (pres < .02) { return; } rgba.a *= pres * pres;')
+  if (m.vertexShader === avant) console.warn('effacement de près absent') ; m.needsUpdate = true }
 const autre = /^[\w-]+\.spz$/.exec(Q.get('splat') ?? '')   // essais : ?splat=mini.spz, un fichier du même dossier et rien d'autre
 // Téléphone : un fichier plus léger, fait pour la taille de son écran. Moins de points à télécharger, à trier et à dessiner.
 const telephone = Math.min(screen.width, screen.height) < 600 && matchMedia('(pointer: coarse)').matches
@@ -214,6 +219,7 @@ function taille() {
 }
 addEventListener('resize', taille); taille()
 
+let guide = null, dort = false      // guide : le vol vers l'appartement place la caméra ; dort : le visiteur est dedans, le tour ne dessine plus
 let soiree = null, complet = false, pret = false, perdu = false, dessinee = false, avant = performance.now()
 // L'ordre des points ne dépend que de la direction du regard ; la place ne compte que pour ceux passés derrière la caméra ou revenus devant.
 const triD = new THREE.Vector3(), triP = new THREE.Vector3(Infinity, 0, 0), regard = new THREE.Vector3(); let triT = 0
@@ -225,14 +231,14 @@ function trier(t, arret) {
   triT = t; triD.copy(regard); triP.copy(camera.position); spark.update({ scene, camera }).catch(e => console.warn('tri', e))
 }
 function boucle(t) {
-  if (perdu) return
+  if (perdu || dort) return
   requestAnimationFrame(boucle)
   const dt = t - avant; avant = t
   if (!fige && (pret || !dessinee) && res.image(dt, dessinee)) taille()   // avant le dessin : redimensionner vide le canevas, qui clignoterait
   // de près, la caméra reste plus haut : la limite suit la distance en douceur, l'amorti du geste continue par-dessus
   bas += (deg(hauteurMin(ctl.getDistance(), S.hauteur_min)) - bas) * (1 - Math.exp(-Math.min(dt, 100) / 150))
   ctl.maxPolarAngle = Math.PI / 2 - bas
-  const bouge = ctl.update()
+  const bouge = guide ? (guide(dt / 1000), true) : ctl.update()
   if (bouge) { mouvement = t; if (fige) { fige = false; taille() } }
   else if (pret && !fige && res.dpr < res.max && t - mouvement > 250) { fige = true; taille() }
   if (soiree && pret && soiree.image(dt)) { mouvement = t; if (fige) { fige = false; taille() } }
@@ -259,8 +265,8 @@ function relancer() {
   try { recent = Date.now() - (sessionStorage.getItem('relance') ?? 0) < 3e5; sessionStorage.setItem('relance', Date.now()) } catch {}
   if (recent) note("La vue 3D s'est arrêtée. Touchez l'image pour la relancer", true); else location.reload()
 }
-cv.addEventListener('webglcontextlost', e => { e.preventDefault(); perdu = true; ctl.enabled = false; attente.classList.remove('cache'); aide.classList.add('cache'); setTimeout(relancer, 4000) })
-cv.addEventListener('webglcontextrestored', relancer)   // certains téléphones ne rendent jamais le contexte : d'où le délai ci-dessus
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); perdu = true; if (dort) return; ctl.enabled = false; attente.classList.remove('cache'); aide.classList.add('cache'); setTimeout(relancer, 4000) })
+cv.addEventListener('webglcontextrestored', () => { if (!dort) relancer() })   // certains téléphones ne rendent jamais le contexte : d'où le délai ci-dessus
 
 // Jour et nuit : le bouton n'apparaît que si la page a sa version de nuit
 const bn = document.getElementById('nuit')
@@ -272,5 +278,20 @@ if (S.nuit && bn) import('./nuit_fbab7270.js').then(({ nuit }) => {
     bn.disabled = false; bn.classList.remove('attend') })
   if (Q.get('nuit') === '1') { const v = setInterval(() => { if (pret) { clearInterval(v); bn.click() } }, 100) }
 }).catch(e => console.warn('nuit', e))
+
+// Visiter l'appartement : un vol jusqu'au séjour, sans changer de page. Si quelque chose manque, le lien ouvre la visite à part.
+const lien = document.getElementById('entrer')
+if (lien.dataset.vol) {
+  const tour = { THREE, camera, ctl, cv, proche, marque, telephone, guider(f) { guide = f; if (fige) { fige = false; taille() } }, dormir() { dort = true }, reveiller() { if (!dort) return; dort = false; avant = performance.now(); marque(); requestAnimationFrame(boucle) }, nuit: () => !!soiree?.but,
+    perdu: () => perdu || renderer.getContext().isContextLost(),
+    liberer() { scene.remove(splat); splat.dispose?.(); renderer.dispose(); renderer.forceContextLoss() } }
+  const base = new URL(lien.dataset.vol, location.href).href; let porte = null
+  const preparer = () => porte ??= import('./entree_d8fea458.js').then(m => m.entree(tour, { base, toile: document.getElementById('dedans'), surProgres: f => { charge.style.opacity = f < 1 ? 1 : 0; charge.style.width = 100 * f + '%' } }))
+  lien.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey || !pret) return; e.preventDefault(); clearTimeout(minuterie); aide.classList.add('cache'); preparer().then(p => p.entrer()).catch(e => { console.warn('vol', e); location.href = lien.href }) })
+  lien.addEventListener('pointerenter', () => { if (pret) preparer().then(p => p.prechauffer()) }, { once: true })
+  // ordinateur : dès que le visiteur ne touche plus à rien, l'appartement se prépare sans bruit, derrière
+  // téléphone : seuls les fichiers arrivent d'avance, rien n'est monté tant que l'on n'entre pas
+  if (!navigator.connection?.saveData) { const v = setInterval(() => { if (pret && !guide && performance.now() - mouvement > (telephone ? 2500 : 900)) { clearInterval(v); preparer().then(p => telephone ? p.prechauffer() : p.preparer()).catch(e => console.warn('appartement', e)) } }, 700) }
+}
 
 window.__vue = { get soiree() { return soiree }, renderer, spark, splat, camera, ctl, scene, res, get pret() { return pret } }

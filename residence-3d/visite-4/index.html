@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>L’appartement, visite libre</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#060a14">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="interieur.css">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: linear-gradient(#cdc3b6 0%, #d9cfc2 45%, #a98f74 72%, #8f7355 100%); }
+  #vue { position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; display: block; visibility: hidden; }
+  #vue.pret { visibility: visible; }
+  #attente { position: fixed; inset: 0; height: 100dvh; pointer-events: none; transition: opacity .9s ease, visibility 0s .9s; }
+  #attente img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #accueil { position: fixed; inset: auto 0 0; padding: 120px 22px calc(34px + env(safe-area-inset-bottom)); text-align: center; pointer-events: none; color: #fff8f3; font: 500 17px/1.35 Geist, system-ui, -apple-system, "Segoe UI", sans-serif; background: linear-gradient(to top, rgba(6, 10, 20, .8), rgba(6, 10, 20, .38) 55%, rgba(6, 10, 20, 0)); transition: opacity .6s, visibility 0s .6s; }
+  #accueil h1 { margin: 0 0 8px; font: 600 clamp(30px, 5.2vmin + 10px, 52px)/1.05 Archivo, system-ui, sans-serif; letter-spacing: -.02em; }
+  #accueil p { margin: 0 auto; max-width: 34em; text-wrap: balance; } #accueil a { color: inherit; pointer-events: auto; text-underline-offset: 4px; }
+  #charge { position: fixed; left: 0; right: 0; bottom: 0; height: 3px; background: #cc3150; transform: scaleX(0); transform-origin: 0 50%; transition: transform .25s linear, opacity .5s .2s; }
+  .cache { opacity: 0 !important; visibility: hidden; }
+  @media (max-height: 480px) { #accueil { padding: 70px 22px calc(18px + env(safe-area-inset-bottom)); font-size: 15px; } }
+  @media (prefers-reduced-motion: reduce) { #charge { transition: none; } }
+</style>
+<script type="importmap">{ "imports": { "three": "../lib/three.module.js", "three/addons/": "../lib/addons/" } }</script>
+<link rel="preload" href="plan.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="interieur.js">
+<link rel="modulepreload" href="rendu.js">
+<link rel="modulepreload" href="marche.js">
+<link rel="modulepreload" href="gestes.js">
+<link rel="modulepreload" href="rayons.js">
+<link rel="modulepreload" href="lumiere.js">
+<link rel="modulepreload" href="matieres.js">
+<link rel="modulepreload" href="reflets.js">
+<link rel="modulepreload" href="image.js">
+<link rel="modulepreload" href="couleurs.js">
+<link rel="modulepreload" href="passe.js">
+<link rel="modulepreload" href="../lib/three.module.js">
+<link rel="modulepreload" href="../lib/three.core.js">
+<link rel="modulepreload" href="../lib/addons/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="../lib/addons/libs/meshopt_decoder.module.js">
+<link rel="modulepreload" href="../lib/addons/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="../lib/addons/utils/SkeletonUtils.js">
+</head>
+<body>
+<canvas id="vue" tabindex="0" role="application" aria-label="Visite libre de l’appartement. Flèches pour avancer et tourner, Entrée pour agir sur l’objet devant vous, Tab pour les boutons."></canvas>
+<picture id="attente"><source media="(max-aspect-ratio: 1/1)" srcset="attente_portrait.webp"><img src="attente.webp" alt="" fetchpriority="high" onerror="this.remove()"></picture>
+<div id="accueil"><h1>L’appartement</h1><p id="etat" role="status">La visite arrive</p></div>
+<div id="charge"></div>
+<noscript><style>#charge { display: none; }</style><p style="position:fixed;inset:40% 24px auto;text-align:center;font:500 18px/1.4 system-ui;color:#060a14">Cette visite a besoin de JavaScript.</p></noscript>
+<script>
+  // Vieux navigateur ou pas de 3D : on le dit simplement, l'image reste affichée.
+  function dire(t, lien) { var p = document.getElementById('etat'); p.textContent = t; if (lien) { var a = document.createElement('a'); a.href = lien[1]; a.textContent = lien[0]; p.append(' ', a) } document.getElementById('charge').className = 'cache' }
+  var peut = (function () { try { return HTMLScriptElement.supports('importmap') && !!document.createElement('canvas').getContext('webgl2') } catch (e) { return false } })()
+  if (!peut) dire('Cet appareil ne peut pas afficher la visite en 3D.', ['Revenir au jardin', '../index.html'])
+</script>
+<script type="module">
+  // Adresse : ?niveau=1|2 fixe la finition, ?comparer change la finition avec les deux boutons, ?heure=0|1|2 fixe l'heure de départ.
+  const Q = new URLSearchParams(location.search), $ = i => document.getElementById(i), nombre = (n, defaut, max) => { const v = parseInt(Q.get(n) ?? '', 10); return v >= 0 && v <= max ? v : defaut }
+  if (peut) try {
+    const { ouvrir } = await import('./interieur.js')
+    const visite = window.__visite = await ouvrir({ toile: $('vue'), niveau: nombre('niveau', 2, 2) || 2, heure: nombre('heure', 0, 2), comparer: Q.has('comparer'), surProgres: f => { $('charge').style.transform = `scaleX(${Math.min(1, f)})` }, surSortie: () => { location.href = '../index.html' } })
+    $('charge').style.transform = 'scaleX(1)'; $('vue').classList.add('pret'); $('attente').classList.add('cache'); $('accueil').classList.add('cache'); $('charge').classList.add('cache')      // la première image est déjà dessinée dessous : simple fondu
+    setTimeout(visite.bienvenue, 700); setTimeout(() => $('attente').remove(), 1500); visite.pret = true
+  } catch (e) { console.error(e); dire('La visite n’a pas pu se charger. Touchez l’image pour réessayer.'); addEventListener('pointerup', () => location.reload(), { once: true }) }
+</script>
+</body>
+</html>
